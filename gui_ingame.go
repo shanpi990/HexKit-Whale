@@ -825,7 +825,14 @@ func (ct *augContent) placeThink(cs []augChoice, orgX, orgY, orgW, orgH int) *th
 	}
 	pw := int(0.28 * float64(orgH))
 	tv.x, tv.y, tv.w = maxR+int(0.03*float64(orgH)), minT, pw
-	if tv.x+pw > orgX+orgW-int(0.01*float64(orgH)) { // 右边放不下(窄屏): 只用卡片上的横幅
+	if len(cs) > 0 && cs[0].Columns == 4 {
+		lastRight := orgX + orgW/2 + int((offerOffset(3, 4)+cardHalfW)*float64(orgH))
+		tv.x = max(maxR, lastRight) + int(0.016*float64(orgH))
+		tv.w = min(pw, orgX+orgW-tv.x-int(0.008*float64(orgH)))
+		if tv.w < max(180, int(0.18*float64(orgH))) {
+			tv.w = 0
+		}
+	} else if tv.x+pw > orgX+orgW-int(0.01*float64(orgH)) { // 右边放不下(窄屏): 只用卡片上的横幅
 		tv.w = 0
 	}
 	return &tv
@@ -886,7 +893,7 @@ func buildAugContent(in []augChoice, round, champ int) *augContent {
 					others = append(others, o)
 				}
 			}
-			cd.reason = augReason(c, others, max(0, 3-len(cs)), ctx)
+			cd.reason = augReason(c, others, max(0, max(3, c.Columns)-len(cs)), ctx)
 			if tv != nil {
 				cd.reason = thinkBanner(tv, i, cd.reason)
 			}
@@ -904,11 +911,13 @@ func buildAugContent(in []augChoice, round, champ int) *augContent {
 			}
 			if n := countTrue(also); n > 0 && len(cd.reason) > 0 && (tv == nil || tv.res.Switch == "") { // 有和它差不多的: 结论换成「按习惯选」, 推荐理由降一行
 				head := "这两张差不多, 按你的习惯选"
-				if n >= 2 {
+				if n >= 3 {
+					head = "四张都接近，按习惯选"
+				} else if n >= 2 {
 					head = "这三张差不多, 按你的习惯选"
 				}
 				rest := cd.reason[1:]
-				if old := cd.reason[0].text; !strings.HasPrefix(old, "机制上") && !strings.HasPrefix(old, "三张都") && !strings.HasPrefix(old, "本英雄") {
+				if old := cd.reason[0].text; !strings.HasPrefix(old, "机制上") && !strings.HasPrefix(old, "收益都有限") && !strings.HasPrefix(old, "本英雄") {
 					rest = append([]augLine{{old, 1, 1}}, rest...) // 具体理由留着(降一行)
 				}
 				cd.reason = append([]augLine{{head, 0, 0}}, rest...)
@@ -1461,7 +1470,7 @@ func drawAugBanner(cv *canvas, lines []augLine, l, t, r, b, top, H float64) {
 
 var augClick struct {
 	sync.Mutex
-	slot int    // 点的卡位(0..2, 按位置)
+	slot int    // 点的卡位(0..3, 按位置)
 	id   string // 点的那张卡
 	at   time.Time
 	down bool
@@ -1514,7 +1523,7 @@ func augClickLoop() {
 
 // augOfferClosed 三选一界面消失时调用: 最近点过的那张卡 = 选中的海克斯
 // augOfferClosed 三选一收起: 按最后点的卡记已选。点的卡位如果正在换卡确认中(刷新后马上点了新卡), 取那个卡位最新读到的
-func augOfferClosed(choices []augChoice, latest [3]string) {
+func augOfferClosed(choices []augChoice, latest [maxOfferCards]string) {
 	augClick.Lock()
 	id, slot, at := augClick.id, augClick.slot, augClick.at
 	downs, lx, ly, inCard := augClick.downs, augClick.lastX, augClick.lastY, augClick.inCard
@@ -1530,7 +1539,7 @@ func augOfferClosed(choices []augChoice, latest [3]string) {
 		}
 		logf("aug: 三选一收起, 读到 %d 次左键但都不在卡上: 最后一次 (%d,%d) 卡框(相对游戏画面) %v", downs, lx, ly, rs)
 	}
-	if slot >= 0 && slot < 3 && latest[slot] != "" {
+	if slot >= 0 && slot < len(latest) && latest[slot] != "" {
 		id = latest[slot]
 	}
 	name := ""

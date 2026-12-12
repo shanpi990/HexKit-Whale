@@ -148,7 +148,7 @@ type ocrHit struct {
 }
 
 // scanByOCR 中央区域多轮 OCR 找同一行上的强化名
-func scanByOCR(img *image.RGBA) scanResult {
+func scanByOCR(img *image.RGBA, columns int) scanResult {
 	var res scanResult
 	b := img.Bounds()
 	W, H := float64(b.Dx()), float64(b.Dy())
@@ -194,7 +194,7 @@ func scanByOCR(img *image.RGBA) scanResult {
 				best[id] = ocrHit{id, sim, sg}
 			}
 		}
-		if len(best) >= 3 { // 三个都有了就不再加跑(注意: 真实画面上第一轮读不到很常见, 不能提前放弃)
+		if len(best) >= columns { // 三个都有了就不再加跑(注意: 真实画面上第一轮读不到很常见, 不能提前放弃)
 			break
 		}
 	}
@@ -243,7 +243,7 @@ func scanByOCR(img *image.RGBA) scanResult {
 				dup = true
 			}
 		}
-		if !dup && len(picked) < 3 {
+		if !dup && len(picked) < columns {
 			picked = append(picked, h)
 		}
 	}
@@ -258,7 +258,8 @@ func scanByOCR(img *image.RGBA) scanResult {
 	reco.Unlock()
 	for _, h := range picked {
 		ch := augChoiceOf(h.id, me)
-		ch.By, ch.Slot, ch.Score = "ocr", slotOfX((h.s.x0+h.s.x1)/2-float64(b.Min.X), W, H), round3(h.sim)
+		ch.Columns = columns
+		ch.By, ch.Slot, ch.Score = "ocr", slotOfX((h.s.x0+h.s.x1)/2-float64(b.Min.X), W, H, columns), round3(h.sim)
 		ch.PX, ch.PY = int((h.s.x0+h.s.x1)/2), int((h.s.y0+h.s.y1)/2)
 		ch.PH, ch.PW = int(h.s.y1-h.s.y0), int(h.s.x1-h.s.x0)
 		// 由名字位置推卡片矩形(布局比例见 scanBands)
@@ -287,9 +288,9 @@ const (
 )
 
 // slotOfX 截图里的横坐标属于第几张卡(卡中心 x = W/2 + {-1,0,1}×0.34H)
-func slotOfX(x, W, H float64) int {
-	k := int(math.Round((x-W/2)/(cardDX*H))) + 1
-	return max(0, min(2, k))
+func slotOfX(x, W, H float64, columns int) int {
+	k := int(math.Round((x-W/2)/(cardDX*H) + float64(columns-1)/2))
+	return max(0, min(columns-1, k))
 }
 
 // bandHasText 名字带里有没有像白字的亮像素(没有就不必 OCR, 平时省 CPU)
@@ -312,7 +313,7 @@ func bandHasText(img *image.RGBA, rc image.Rectangle) bool {
 }
 
 // scanBands 按已知卡位裁出三条名字带分别 OCR; 返回每个卡位读到的强化(没读到为空)
-func scanBands(img *image.RGBA) (res scanResult, fresh [3]bool) {
+func scanBands(img *image.RGBA, columns int) (res scanResult, fresh [maxOfferCards]bool) {
 	b := img.Bounds()
 	W, H := float64(b.Dx()), float64(b.Dy())
 	res.w, res.h = b.Dx(), b.Dy()
@@ -322,8 +323,8 @@ func scanBands(img *image.RGBA) (res scanResult, fresh [3]bool) {
 	anyText := false
 	nAnvil := 0
 	var penta [3]int // 五杀乐队技能卡: 1~4 = Q/W/E/R
-	for k := 0; k < 3; k++ {
-		cx := float64(b.Min.X) + W/2 + float64(k-1)*cardDX*H
+	for k := 0; k < columns; k++ {
+		cx := float64(b.Min.X) + W/2 + offerOffset(k, columns)*H
 		rc := image.Rect(int(cx-nameHalfW*H), b.Min.Y+int(nameY0*H), int(cx+nameHalfW*H), b.Min.Y+int(nameY1*H)).Intersect(b)
 		if rc.Dx() < 40 || rc.Dy() < 10 || !bandHasText(img, rc) {
 			continue
@@ -352,7 +353,9 @@ func scanBands(img *image.RGBA) (res scanResult, fresh [3]bool) {
 				if special < 0 {
 					nAnvil++
 				} else {
-					penta[k] = special
+					if k < len(penta) {
+						penta[k] = special
+					}
 				}
 				break
 			}
@@ -365,8 +368,9 @@ func scanBands(img *image.RGBA) (res scanResult, fresh [3]bool) {
 				continue
 			}
 			ch := augChoiceOf(bestID, me)
+			ch.Columns = columns
 			ch.By, ch.Slot, ch.Score = "ocr", k, round3(bestSim)
-			ch.Sticker = detectSticker(img, k, bestID) // 心之钢贴纸(只在心之钢局/乐队未知时读)
+			ch.Sticker = detectSticker(img, k, bestID, cx) // 心之钢贴纸(只在心之钢局/乐队未知时读)
 			ch.PX, ch.PY = int((bestSeg.x0+bestSeg.x1)/2), int((bestSeg.y0+bestSeg.y1)/2)
 			ch.PW, ch.PH = int(bestSeg.x1-bestSeg.x0), int(bestSeg.y1-bestSeg.y0)
 			ch.CardL, ch.CardR = int(cx-cardHalfW*H)-b.Min.X, int(cx+cardHalfW*H)-b.Min.X
@@ -390,10 +394,10 @@ func scanBands(img *image.RGBA) (res scanResult, fresh [3]bool) {
 	// 两张五杀技能卡(或一张而没有别的海克斯)就是五杀乐队界面
 	switch {
 	case nAnvil >= 1: // 选属性的三张卡(4.0: 真实伤害乐队掉的锻造器、厄斐琉斯贴纸…): 不当三选一
-		res.choices, fresh = nil, [3]bool{}
+		res.choices, fresh = nil, [maxOfferCards]bool{}
 		res.special, res.reason = "anvil", "选属性(属性锻造器), 不是海克斯三选一"
 	case nPenta >= 2 || (nPenta == 1 && len(res.choices) <= 1):
-		res.choices, fresh = nil, [3]bool{}
+		res.choices, fresh = nil, [maxOfferCards]bool{}
 		res.penta = penta
 		res.special, res.reason = "penta", "五杀乐队: 强化哪个技能"
 	case len(res.choices) >= 2:

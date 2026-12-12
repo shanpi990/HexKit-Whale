@@ -268,6 +268,9 @@ func lcuPollOnce() error {
 		return err
 	}
 	phase := strings.Trim(string(phB), `"`)
+	if phase != "ChampSelect" {
+		whales.clear()
+	}
 	// 游戏版本(推荐库落后时提醒, dbfresh.go): 阶段切换时取; 还不知道就 30 秒重试, 知道了也每 10 分钟再取(客户端更新后重开)
 	gp, _ := gamePatch.Load().(string)
 	if phase != lastQueuePhase || time.Since(lastVerTry) > 10*time.Minute || (gp == "" && time.Since(lastVerTry) > 30*time.Second) {
@@ -318,6 +321,12 @@ func lcuPollOnce() error {
 			return fmt.Errorf("session 解析失败")
 		}
 		applyChampSelect(&sess, false, seq)
+		if !*flagDev {
+			reco.Lock()
+			queue := reco.queueID
+			reco.Unlock()
+			whales.poll(b, queue, whaleLCU(cli, port, token))
+		}
 
 	case "InProgress", "GameStart", "Reconnect":
 		// 游戏内: 以客户端为准判定在局内; 阵容优先取 LCU gameflow session(国服也有), liveclientdata 只作补充

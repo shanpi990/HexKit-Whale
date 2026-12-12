@@ -34,7 +34,7 @@ var (
 )
 
 func dataDir() string {
-	d := filepath.Join(os.Getenv("LOCALAPPDATA"), "HexKit")
+	d := filepath.Join(os.Getenv("LOCALAPPDATA"), "HexKit-Whale")
 	if t := os.Getenv("HEXKIT_DATADIR"); t != "" { // 测试用: 不碰真实数据目录
 		d = t
 	}
@@ -172,7 +172,7 @@ func main() {
 	}
 	logf("hexkit: 启动 %s 版本 %s", time.Now().Format("2006-01-02 15:04:05"), appVersion)
 
-	appUpdateInit(*flagAfterUpd)
+	// Local fork: only the signed recommendation database follows upstream.
 	recoInit()
 	augInit()
 	go lcuWssLoop()
@@ -182,7 +182,6 @@ func main() {
 	go augHotkeyLoop()
 	if !*flagDev {
 		go dbUpdateLoop()
-		go appUpdateLoop()
 	}
 
 	if *flagDev {

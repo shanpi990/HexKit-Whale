@@ -42,9 +42,9 @@ func thinkBanner(tv *thinkView, best int, stats []augLine) []augLine {
 	case r.Switch != "" && r.SwitchOf >= 0:
 		L = append(L, augLine{r.Switch, 0, 0})
 	case r.AllBad:
-		L = append(L, augLine{"三张都不太吃得到收益, 选胜率最高的", 0, 0})
+		L = append(L, augLine{"收益都有限，选胜率最高的", 0, 0})
 	case allExcludedButBest(r, best):
-		L = append(L, augLine{"另两张你吃不到收益", 0, 0})
+		L = append(L, augLine{"其他卡的收益有限", 0, 0})
 	case len(stats) > 0:
 		L = append(L, stats[0])
 	}
@@ -154,6 +154,9 @@ func renderThinkPanel(tv *thinkView, H float64) *canvas {
 	ct := newCanvas(w, int(0.8*H)) // 先画内容, 量出高度后再配背景
 	y := pad * 3 / 4
 	title := "三张对比"
+	if len(tv.names) == 4 {
+		title = "四张对比"
+	}
 	if len(tv.names) == 2 {
 		title = "两张对比"
 	}

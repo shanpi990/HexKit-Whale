@@ -728,7 +728,8 @@ func matchSlot(g *integ, ex, ey, size, searchR float64) slotHit {
 }
 
 type augChoice struct {
-	Slot     int      `json:"slot"` // 0 左 1 中 2 右
+	Columns  int      `json:"columns,omitempty"` // recognized card layout, even for partial reads
+	Slot     int      `json:"slot"`              // 从左到右，0 至 3
 	ID       string   `json:"id"`
 	Name     string   `json:"name"`
 	Rarity   string   `json:"rarity"`
@@ -784,8 +785,12 @@ func scanImage(img *image.RGBA, useOCR bool) scanResult {
 
 // scanImageFull 卡位逐条 OCR(主路线) → 整块区域多轮 OCR(兜底, wide=true 时) → 图标模板
 // scanImageFull 识别一次, 并量出每张卡描述文字的最低位置(覆盖层的理由横幅只用它下面的空白, 不盖住卡面原文)
-func scanImageFull(img *image.RGBA, useOCR, wide bool) (scanResult, [3]bool) {
-	r, fresh := scanImageRaw(img, useOCR, wide)
+func scanImageFull(img *image.RGBA, useOCR, wide bool) (scanResult, [maxOfferCards]bool) {
+	columns, _ := offerLayout(img)
+	return scanOfferLayout(img, useOCR, wide, columns)
+}
+func scanOfferLayout(img *image.RGBA, useOCR, wide bool, columns int) (scanResult, [maxOfferCards]bool) {
+	r, fresh := scanImageRaw(img, useOCR, wide, columns)
 	for i := range r.choices {
 		c := &r.choices[i]
 		if c.CardR > c.CardL && c.CardB > c.CardT {
@@ -826,13 +831,47 @@ func cardRerollButton(img *image.RGBA, cx, cardB int) int {
 
 var gateSkips atomic.Int64
 
-// cardFramesAt 三个卡位上有几张卡的金边(按标准布局估算位置, 用 snapCardRect 找边; 卡片动画中/没有卡时找不到)
-func cardFramesAt(img *image.RGBA) int {
+const maxOfferCards = 4
+
+func offerOffset(slot, columns int) float64 { return (float64(slot) - float64(columns-1)/2) * cardDX }
+
+// 三卡和四卡的中心相差半个卡间距，按边框对齐数量判别，避免把两排布局的 OCR 结果拼在一起。
+func offerLayout(img *image.RGBA) (int, int) {
+	three := countOfferFrames(img, 3)
+	if three == 3 {
+		return 3, three
+	}
+	four := countOfferFrames(img, 4)
+	if four >= 2 && four > three {
+		return 4, four
+	}
+	if three < 2 && four < 2 {
+		b := img.Bounds()
+		h := float64(b.Dy())
+		score := func(n int) int {
+			hits := 0
+			for i := 0; i < n; i++ {
+				cx := float64(b.Min.X) + float64(b.Dx())/2 + offerOffset(i, n)*h
+				rc := image.Rect(int(cx-.042*h), b.Min.Y+int(.399*h), int(cx+.042*h), b.Min.Y+int(.424*h)).Intersect(b)
+				if !rc.Empty() && bandHasText(img, rc) {
+					hits++
+				}
+			}
+			return hits
+		}
+		if score(4) >= 3 && score(3) <= 1 {
+			return 4, four
+		}
+	}
+	return 3, three
+}
+func cardFramesAt(img *image.RGBA) int { _, n := offerLayout(img); return n }
+func countOfferFrames(img *image.RGBA, columns int) int {
 	b := img.Bounds()
 	W, H := float64(b.Dx()), float64(b.Dy())
 	n := 0
-	for k := 0; k < 3; k++ {
-		cx := W/2 + float64(k-1)*cardDX*H
+	for k := 0; k < columns; k++ {
+		cx := W/2 + offerOffset(k, columns)*H
 		l, r := int(cx-cardHalfW*H), int(cx+cardHalfW*H)
 		t, bt := int(cardTopY*H), int(cardBotY*H)
 		if _, _, _, _, ok := snapCardRect(img, l+b.Min.X, t+b.Min.Y, r+b.Min.X, bt+b.Min.Y); ok {
@@ -887,7 +926,7 @@ func snapCardRect(img *image.RGBA, l, t, r, b int) (int, int, int, int, bool) {
 	}
 	nl, sl := best(l-d, l+d, func(x int) int { return vert(x, 1) })
 	nr, sr := best(r-d, r+d, func(x int) int { return vert(x, -1) })
-	nt, st := best(t-d, t+d, horiz)
+	nt, st := best(t-d/2, t+d/2, horiz) // 排除卡片上方提示框的下边缘
 	nw := nr - nl
 	if sl < 20 || sr < 20 || st < 30 || nw < w*92/100 || nw > w*108/100 {
 		return l, t, r, b, false
@@ -926,15 +965,15 @@ func cardTextBottom(img *image.RGBA, l, t, r, b int) int {
 	return last
 }
 
-func scanImageRaw(img *image.RGBA, useOCR, wide bool) (scanResult, [3]bool) {
-	var fresh [3]bool
+func scanImageRaw(img *image.RGBA, useOCR, wide bool, columns int) (scanResult, [maxOfferCards]bool) {
+	var fresh [maxOfferCards]bool
 	if blackFrame(img) {
 		return scanResult{reason: "截图是黑屏(游戏可能是独占全屏, 请改成无边框或窗口)"}, fresh
 	}
 	var why string
 	var near bool
 	if useOCR {
-		r, fr := scanBands(img)
+		r, fr := scanBands(img, columns)
 		if r.ok || r.ocrFail || r.special != "" { // 选属性/五杀技能卡: 认得出是什么界面, 不再整块兜底(兜底会把「属性锻造器」凑成别的卡)
 			return r, fr
 		}
@@ -948,10 +987,10 @@ func scanImageRaw(img *image.RGBA, useOCR, wide bool) (scanResult, [3]bool) {
 		if !wide {
 			return r, fr
 		}
-		r2 := scanByOCR(img)
+		r2 := scanByOCR(img, columns)
 		if r2.ok {
 			for _, c := range r2.choices {
-				if c.Slot >= 0 && c.Slot < 3 {
+				if c.Slot >= 0 && c.Slot < maxOfferCards {
 					fresh[c.Slot] = true
 				}
 			}
@@ -1302,11 +1341,11 @@ var augState struct {
 	Note    string
 	ScanMs  int64
 	champ   int
-	pending string       // 上次全扫的结果签名(连续两次一致才激活)
-	gen     int          // 清除/手动选择时 +1, 进行中的旧扫描据此作废
-	slots   [3]slotTrack // 本次三选一的卡位跟踪(augtrack.go)
-	warm    int          // 还没显示时只读到两张的次数(再确认一次才显示, 免得先画两张再跳成三张)
-	orgX    int          // 截图左上角屏幕坐标(覆盖层定位)
+	pending string                   // 上次全扫的结果签名(连续两次一致才激活)
+	gen     int                      // 清除/手动选择时 +1, 进行中的旧扫描据此作废
+	slots   [maxOfferCards]slotTrack // 本次三选一的卡位跟踪(augtrack.go)
+	warm    int                      // 还没显示时只读到两张的次数(再确认一次才显示, 免得先画两张再跳成三张)
+	orgX    int                      // 截图左上角屏幕坐标(覆盖层定位)
 	orgY    int
 	orgW    int // 截图时的游戏客户区大小(窗口变了覆盖层就收起)
 	orgH    int
@@ -1365,7 +1404,8 @@ func augProcessShot(img *image.RGBA, src string, ox, oy int, ghwnd uintptr, imme
 	wide := source != "auto" || augState.scans%4 == 0 // 整块区域兜底比较费, 自动扫描每 4 次才做一次
 	active := augState.Active
 	augState.Unlock()
-	offerShown := active || cardFramesAt(img) >= 2
+	columns, frames := offerLayout(img)
+	offerShown := active || frames >= 2
 	if !offerShown {
 		stickerScreenGone() // 没有选卡界面: 上一屏的贴纸记录作废(heartsteel.go)
 	}
@@ -1379,20 +1419,23 @@ func augProcessShot(img *image.RGBA, src string, ox, oy int, ghwnd uintptr, imme
 	// 先看画面上有没有三张卡的金边(约 3 毫秒): 没有就不做文字识别。局内大部分时间没有三选一,
 	// 原来只要名字带有亮像素(特效/英雄)就去 OCR, 读不出还换两种方式再读, 每秒最多 9 次, 整局空转。
 	// 每 5 次仍无条件识别一次兜底(别的分辨率/界面缩放下金边位置对不上时也能认出来, 只是慢一点)
-	if source == "auto" && !active && cardFramesAt(img) < 2 && gateSkips.Add(1)%5 != 0 {
+	if source == "auto" && !active && frames < 2 && gateSkips.Add(1)%5 != 0 {
 		augState.Lock()
 		augState.Note = "未检测到三选一"
 		augState.scans++
 		augState.Unlock()
 		return false
 	}
-	res, fresh := scanImageFull(img, true, wide)
+	res, fresh := scanOfferLayout(img, true, wide, columns)
 	// 屏幕截图认不出时隔几次试一下窗口自画(录像回放的帧不换成实机截图)
 	if source == "auto" && src != "replay" && !res.ok && !res.near && !strings.Contains(src, "printwindow") && !capSeenOffer.Load() {
 		if capScreenMiss.Add(1)%6 == 0 {
 			if wi, wsrc, wox, woy, wh, werr := grabWindowAt(); werr == nil {
 				if r2, f2 := scanImageFull(wi, true, true); r2.ok {
 					img, src, ox, oy, ghwnd, res, fresh = wi, wsrc, wox, woy, wh, r2, f2
+					if len(r2.choices) > 0 {
+						columns = max(3, r2.choices[0].Columns)
+					}
 					capPrefWindow.Store(true)
 					logf("aug: 屏幕截图认不出三选一, 窗口自画认出来了, 本局改用窗口自画")
 				}
@@ -1433,7 +1476,7 @@ func augProcessShot(img *image.RGBA, src string, ox, oy int, ghwnd uintptr, imme
 	nFresh := 0
 	byOCR := false
 	for _, c := range res.choices {
-		if c.By == "ocr" && c.Slot >= 0 && c.Slot < 3 && fresh[c.Slot] {
+		if c.By == "ocr" && c.Slot >= 0 && c.Slot < maxOfferCards && fresh[c.Slot] {
 			nFresh++
 			byOCR = true
 		}
@@ -1452,9 +1495,9 @@ func augProcessShot(img *image.RGBA, src string, ox, oy int, ghwnd uintptr, imme
 			if res.reason == "" {
 				res.reason = "只读到 1 张卡"
 			}
-		case !augState.Active && len(merged) < 3 && augState.warm < 1:
+		case !augState.Active && len(merged) < columns && augState.warm < 1:
 			augState.warm++ // 刚弹出只读到两张: 再确认一次
-			augState.Note = "只读到两张, 再确认一次"
+			augState.Note = fmt.Sprintf("读到 %d/%d 张，等待确认", len(merged), columns)
 			scanSkipped.Store(true)
 			return false
 		default:
@@ -1484,7 +1527,7 @@ func augProcessShot(img *image.RGBA, src string, ox, oy int, ghwnd uintptr, imme
 			}
 			names = append(names, n)
 		}
-		logf("aug: 识别到三选一[%s/%s] %s", source, res.choices[0].By, strings.Join(names, " / "))
+		logf("aug: 识别到 %d/%d 张[%s/%s] %s", len(res.choices), columns, source, res.choices[0].By, strings.Join(names, " / "))
 		queueCapture(img, "offer")
 	}
 	augState.pending = sig
@@ -1639,7 +1682,7 @@ func closeOffer() {
 	src := augState.Source
 	augState.Active = false
 	augState.gen++ // 在途的扫描作废(收起后不会被旧截图画回来)
-	augState.slots, augState.warm = [3]slotTrack{}, 0
+	augState.slots, augState.warm = [maxOfferCards]slotTrack{}, 0
 	augState.Unlock()
 	stickerOfferClosed()
 	if src == "auto" || src == "f8" {

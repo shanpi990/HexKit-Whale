@@ -72,7 +72,8 @@ func TestItemPlanAug(t *testing.T) {
 	}
 	// 手动选过流派: 不覆盖, 只提示
 	reco.variant[variantKey(145, true)] = "mayhem"
-	if p := plan(145, "1205"); p.Src != "海克斯实战统计" || !strings.Contains(strings.Join(p.Adjust, ""), "可在面板换") {
+	wantSource := "海克斯实战统计" + carriedPatch(champByID(145).pickVariant("mayhem", true))
+	if p := plan(145, "1205"); p.Src != wantSource || !strings.Contains(strings.Join(p.Adjust, ""), "可在面板换") {
 		t.Errorf("手动选过流派不该被覆盖: %s %q", p.Src, p.Adjust)
 	}
 	reco.variant = map[int]string{}

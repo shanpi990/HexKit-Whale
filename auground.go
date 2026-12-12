@@ -218,11 +218,72 @@ func rerollEVSlots(vals []float64, canReroll []bool, pool, up, bonus []float64) 
 		up = nil
 	}
 	stop := maxf(vals)
+	// Once a slot is rerolled it is locked, so only the best locked value and
+	// the set of remaining slots matter. Cache equivalent branches for four cards.
+	if len(vals) == 4 {
+		return fourCardEV(vals, canReroll, pool, up, bonus, stop)
+	}
 	for i := range vals {
 		if !canReroll[i] {
 			continue
 		}
 		gain[i] = evReroll(vals, canReroll, i, pool, up, bonus) - stop
+	}
+	return gain
+}
+
+func fourCardEV(vals []float64, can []bool, pool, up, bonus []float64, stop float64) []float64 {
+	type state struct {
+		mask   int
+		locked float64
+	}
+	memo := make(map[state]float64)
+	var best func(int, float64) float64
+	reroll := func(i, mask int, locked float64, draw []float64) float64 {
+		b := 0.0
+		if i < len(bonus) {
+			b = bonus[i]
+		}
+		sum := 0.0
+		for _, x := range draw {
+			sum += best(mask&^(1<<i), math.Max(locked, x+b))
+		}
+		return sum / float64(len(draw))
+	}
+	best = func(mask int, locked float64) float64 {
+		if mask == 0 {
+			return locked
+		}
+		key := state{mask, locked}
+		if v, ok := memo[key]; ok {
+			return v
+		}
+		v := locked
+		for i, x := range vals {
+			if mask&(1<<i) != 0 {
+				v = max(v, x, reroll(i, mask, locked, pool))
+			}
+		}
+		memo[key] = v
+		return v
+	}
+	mask, locked := 0, math.Inf(-1)
+	for i, x := range vals {
+		if can[i] {
+			mask |= 1 << i
+		} else {
+			locked = max(locked, x)
+		}
+	}
+	draw := pool
+	if up != nil {
+		draw = up
+	}
+	gain := make([]float64, len(vals))
+	for i := range vals {
+		if can[i] {
+			gain[i] = reroll(i, mask, locked, draw) - stop
+		}
 	}
 	return gain
 }

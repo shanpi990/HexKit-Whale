@@ -106,7 +106,7 @@ func stickerOfferClosed() {
 }
 
 // detectSticker 第 k 个卡位的这张卡(id)有没有心之钢贴纸。只在本局乐队是心之钢或还没认出乐队时读(省 OCR)
-func detectSticker(img *image.RGBA, k int, id string) string {
+func detectSticker(img *image.RGBA, k int, id string, cx float64) string {
 	band := headlinerNow()
 	if band != "" && band != "Heartsteel" {
 		return ""
@@ -134,8 +134,7 @@ func detectSticker(img *image.RGBA, k int, id string) string {
 	epoch := stickerSeen.epoch
 	stickerSeen.Unlock()
 	b := img.Bounds()
-	W, H := float64(b.Dx()), float64(b.Dy())
-	cx := float64(b.Min.X) + W/2 + float64(k-1)*cardDX*H
+	H := float64(b.Dy())
 	rc := image.Rect(int(cx-0.135*H), b.Min.Y+int(0.455*H), int(cx+0.135*H), b.Min.Y+int(0.64*H)).Intersect(b)
 	if rc.Dx() < 40 || rc.Dy() < 20 {
 		return ""

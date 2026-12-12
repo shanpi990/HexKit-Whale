@@ -157,7 +157,7 @@ func trayAdd() {
 	d.UFlags = 1 | 2 | 4 // MESSAGE|ICON|TIP
 	d.UCallbackMessage = wmTray
 	d.HIcon = gui.icon
-	copyUTF16(d.SzTip[:], "海克斯助手 HexKit")
+	copyUTF16(d.SzTip[:], "HexKit · 鲸鲸评分版 v4")
 	procShellNotifyIconW.Call(0 /*NIM_ADD*/, uintptr(unsafe.Pointer(&d)))
 }
 
@@ -193,8 +193,9 @@ const (
 	cmdOpenDir
 	cmdDBNow
 	cmdDBAuto
-	cmdAppNow
-	cmdAppAuto
+	cmdWhale
+	cmdWhaleOff
+	cmdWhaleChat
 	cmdRelic
 	cmdStyleAuto
 	cmdStyleAggr
@@ -250,9 +251,12 @@ func trayMenu() {
 		panelText = "隐藏推荐面板"
 	}
 	add(cmdPanel, panelText, false)
+	add(cmdWhale, "鲸鲸 · 查看本局评分与文案", false)
+	add(cmdWhaleOff, "选人自动评分（本机）", !f.WhaleOff)
+	add(cmdWhaleChat, "鲸鲸自动发言（全队可见）", f.WhaleChat && !f.WhaleOff)
 	sep()
 	add(cmdItems, "局内装备推荐(左侧)", !f.NoItems)
-	add(cmdAug, "海克斯三选一标注", !f.NoOverlay)
+	add(cmdAug, "海克斯标注（三选一 / 四选一）", !f.NoOverlay)
 	add(cmdRelic, "血包计时(小地图)", !f.NoRelic)
 	add(cmdBorderless, "强制无边框(游戏需设为窗口模式)", f.ForceBorderless)
 	sep()
@@ -271,11 +275,7 @@ func trayMenu() {
 	add(0, dbUpdateStatusLine(), false)
 	add(cmdDBNow, "立即更新推荐数据", false)
 	add(cmdDBAuto, "自动更新推荐数据(每天, 空闲时)", !f.NoAutoUpdate)
-	if s := appUpdateStatus(); s != "" {
-		add(0, s, false)
-	}
-	add(cmdAppNow, "检查程序更新", false)
-	add(cmdAppAuto, "自动更新程序(空闲时)", !f.NoAppUpdate)
+	add(0, "鲸鲸版 v4 · 仅自动更新推荐库", false)
 	sep()
 	add(cmdOpenDir, "打开日志 / 截图目录", false)
 	add(cmdQuit, "退出", false)
@@ -337,10 +337,29 @@ func trayMenu() {
 		go dbUpdateNow()
 	case cmdDBAuto:
 		setFlag(func(f *lcuAutoFlags) { f.NoAutoUpdate = !f.NoAutoUpdate })
-	case cmdAppNow:
-		appUpdateNow()
-	case cmdAppAuto:
-		setFlag(func(f *lcuAutoFlags) { f.NoAppUpdate = !f.NoAppUpdate })
+	case cmdWhale:
+		go whalePreview()
+	case cmdWhaleOff:
+		setFlag(func(f *lcuAutoFlags) {
+			f.WhaleOff = !f.WhaleOff
+			if f.WhaleOff {
+				f.WhaleChat = false
+			}
+		})
+		if lcuAutoGet().WhaleOff {
+			whales.clear()
+		}
+	case cmdWhaleChat:
+		on := !f.WhaleChat
+		if on && !whaleBox("鲸鲸 · 开启全队自动发言？", "开启后，海克斯大乱斗选人时会以你的账号向队伍发送一条含五楼胜率、KD、评分及随机称号的消息。\n包含「小白菜」「纯下饭」等称号。设置会保留到下次启动，可随时在托盘关闭。\n\n确定开启吗？", 0x124) {
+			return
+		}
+		setFlag(func(f *lcuAutoFlags) {
+			f.WhaleChat = on
+			if on {
+				f.WhaleOff = false
+			}
+		})
 	case cmdQuit:
 		dbUpdateStop()
 		guiQuit()

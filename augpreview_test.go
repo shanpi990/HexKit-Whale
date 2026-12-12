@@ -31,7 +31,9 @@ func TestAugPreview(t *testing.T) {
 	}
 	img := image.NewRGBA(im.Bounds())
 	draw.Draw(img, img.Bounds(), im, im.Bounds().Min, draw.Src)
-	recoInit()
+	// Replays must never start the live client watcher or use current match state.
+	setDB(recoLoadDB())
+	reco.variant = map[int]string{}
 	loadAugTemplates()
 	champ, _ := strconv.Atoi(os.Getenv("HEXKIT_PREVIEW_CHAMP"))
 	reco.Lock()

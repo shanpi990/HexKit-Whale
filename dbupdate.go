@@ -84,7 +84,7 @@ func dbUpdSave() {
 // runGenDBChild 子进程入口(main 里 -gen-db 时调用): 更新一次推荐库, 返回退出码 genOK/genFail/genBusy/genLatest
 func runGenDBChild() int {
 	// 同一时间只允许一个更新(自动/手动/多个程序副本共用一个数据目录)
-	h, _, e := procCreateMutexW.Call(0, 0, uintptr(unsafe.Pointer(utf16p("Local\\HexKit_DBGen"))))
+	h, _, e := procCreateMutexW.Call(0, 0, uintptr(unsafe.Pointer(utf16p("Local\\HexKitWhale_DBGen"))))
 	if errno, ok := e.(syscall.Errno); h == 0 || (ok && errno == 183) {
 		return genBusy
 	}

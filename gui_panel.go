@@ -178,6 +178,7 @@ func panelRender() {
 	if s.me != nil {
 		sig += s.me.Key
 	}
+	sig += "|" + whales.label()
 	if sig == panel.sig {
 		return
 	}
@@ -341,6 +342,9 @@ func drawPanel(s panelSnap, sc float64, msg string, msgErr bool, tip string) (*c
 	}
 	cv.diamond(float64(pad)+float64(px(4)), float64(y)+float64(px(8)), float64(px(4)), dot)
 	cv.text(pad+px(14), y, status, px(12), true, cGold1)
+	if text := whales.label(); text != "" && s.phase == "ChampSelect" {
+		button(W-pad-px(122), y-px(4), px(122), px(23), text, func() { go whalePreview() }, "点击查看鲸鲸战绩与文案（仅本机）")
+	}
 	y += px(26)
 	if warn := dbStaleNote(false); warn != "" { // 推荐库落后游戏版本(服务器还没发新库)
 		for _, line := range wrapText(warn, px(11), W-pad*2) {
@@ -357,7 +361,7 @@ func drawPanel(s panelSnap, sc float64, msg string, msgErr bool, tip string) (*c
 			"板凳推荐(点头像直接换)、核心出装和召唤师技能。",
 			"进游戏后面板自动收起：",
 			"· 左侧透明显示实时出装(识别已有装备、还差多少钱)",
-			"· 三选一时直接在卡片上标出推荐",
+			"· 三选一、四选一时在卡片上标出推荐",
 			"托盘图标右键：开关各功能 / 强制无边框 / 退出",
 		} {
 			cv.text(pad, y, line, px(11.5), false, cGrey1)
@@ -667,9 +671,9 @@ func drawPanel(s panelSnap, sc float64, msg string, msgErr bool, tip string) (*c
 			if s.mayhem || v.Runes == nil {
 				byWR := c.ABase > 0 // 有本英雄估计胜率: 和局内三选一一样按估计胜率排
 				if byWR {
-					y = section(y, "海克斯推荐", "按本英雄估计胜率 · 局内三选一会自动标注")
+					y = section(y, "海克斯推荐", "按本英雄估计胜率 · 局内选卡自动标注")
 				} else {
-					y = section(y, "海克斯推荐", "本英雄 tier · 局内三选一会自动标注")
+					y = section(y, "海克斯推荐", "本英雄 tier · 局内选卡自动标注")
 				}
 				type ar struct {
 					id  string

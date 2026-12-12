@@ -36,6 +36,8 @@ import (
 // ---------- 自动化开关状态(持久化) ----------
 
 type lcuAutoFlags struct {
+	WhaleOff     bool `json:"whaleOff"`
+	WhaleChat    bool `json:"whaleChat"`
 	Accept       bool `json:"accept"`       // 自动接受对局
 	Reroll       bool `json:"reroll"`       // 自动摇骰(仅当前英雄 T4/T5 时, 每场最多一次)
 	AutoOpen     bool `json:"autoOpen"`     // 对局结束后自动开箱
