@@ -1,0 +1,53 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 256" width="1080" height="256" role="img" aria-labelledby="title desc">
+  <title id="title">HexKit Whale · V4</title>
+  <desc id="desc">一只蓝色像素鲸跃出海面，张嘴接住两颗金色骰子。</desc>
+  <defs>
+    <path id="star" d="M-2-9h4v7h7v4H2v7h-4V2h-7v-4h7z"/>
+    <g id="die">
+      <rect x="-22" y="-17" width="44" height="44" rx="6" fill="#ce752e"/>
+      <rect x="-22" y="-22" width="44" height="44" rx="6" fill="#ffe299"/>
+      <rect x="-18" y="-18" width="36" height="36" rx="4" fill="#ffbc47"/>
+    </g>
+  </defs>
+  <rect width="1080" height="256" fill="#101e3a"/>
+  <path fill="#163e61" d="M0 229h93v-6h76v8h78v-5h90v8h166v-12h66v-8h42v7h69v-10h45v-10h226v7h74v-8h55v56H0z"/>
+  <path fill="#20597a" d="M0 244h184v-4h108v4h115v-5h120v-6h86v6h61v-8h68v-9h100v6h90v-9h77v7h71v30H0z"/>
+  <g fill="#417fa1">
+    <path d="M29 23h4v4h-4zM246 28h6v6h-6zM508 126h5v5h-5zM91 209h4v4h-4zM305 197h4v4h-4zM570 42h4v4h-4zM700 70h4v4h-4zM947 31h6v6h-6zM1041 165h5v5h-5zM457 212h5v5h-5z"/>
+    <use xlink:href="#star" x="344" y="37"/>
+    <use xlink:href="#star" x="654" y="198"/>
+    <use xlink:href="#star" x="1007" y="59"/>
+  </g>
+  <g fill="#ffdc7a">
+    <use xlink:href="#star" x="546" y="144"/>
+    <use xlink:href="#star" x="665" y="35"/>
+    <use xlink:href="#star" x="892" y="67"/>
+  </g>
+  <g fill="#f2fcff" transform="translate(56 55) scale(10)">
+    <path d="M0 0h1v3h3V0h1v7H4V4H1v3H0z M6 0h5v1H7v2h3v1H7v2h4v1H6z M12 0h1v2h-1z M16 0h1v2h-1z M13 2h1v1h-1z M15 2h1v1h-1z M14 3h1v1h-1z M13 4h1v1h-1z M15 4h1v1h-1z M12 5h1v2h-1z M16 5h1v2h-1z M18 0h1v3h1V2h1v1h-1v1h-1v3h-1z M21 1h1v1h-1z M22 0h1v1h-1z M20 4h1v1h-1z M21 5h1v1h-1z M22 6h1v1h-1z M24 0h5v1h-2v5h2v1h-5V6h2V1h-2z M30 0h5v1h-2v6h-1V1h-2z"/>
+  </g>
+  <g fill="#67ebdf" transform="translate(56 147) scale(6)">
+    <path d="M0 0h1v5h1V3h1v2h1V0h1v6H4v1H3V5H2v2H1V6H0z M7 0h1v3h3V0h1v7h-1V4H8v3H7z M14 7V1h1V0h3v1h1v6h-1V4h-3v3z M15 1v2h3V1z M21 0h1v6h4v1h-5z M28 0h5v1h-4v2h3v1h-3v2h4v1h-5z" fill-rule="evenodd"/>
+  </g>
+  <rect x="282" y="147" width="124" height="42" rx="5" fill="#ffdc7a"/>
+  <path fill="#101733" transform="translate(319 154) scale(4)" d="M0 0h1v5H0z M4 0h1v5H4z M1 5h1v1H1z M3 5h1v1H3z M2 6h1v1H2z M7 0h1v4h2V0h1v4h1v1h-1v2h-1V5H7z"/>
+  <g transform="translate(596 92) rotate(-19)">
+    <use xlink:href="#die"/>
+    <path fill="#5b361b" d="M-13-13h8v8h-8z M-4-4h8v8h-8z M5 5h8v8H5z"/>
+  </g>
+  <g transform="translate(682 139) rotate(17)">
+    <use xlink:href="#die"/>
+    <path fill="#5b361b" d="M-14-14h8v8h-8z M6-14h8v8H6z M-14 6h8v8h-8z M6 6h8v8H6z M-4-4h8v8h-8z"/>
+  </g>
+  <g transform="translate(716 66) scale(8)">
+    <path fill="#3589ef" d="M0 7h1V5h2V3h2V2h3V1h9v1h3v1h2v2h2v2h1v2h2v1h2V8h-2V7h-1V5h-1V3h4v1h2v2h1V4h2V3h4v3h-1v2h-2v1h-3v3h-1v2h-2v1h-2v1h-3v1h-4v1H8v-1H5v-1H3v-2H1v-2h3v-2H0z"/>
+    <path fill="#62ccff" d="M0 7h1V5h2V3h2V2h3V1h9v1h3v1h2v2h-3V4h-3V3H8v1H5v1H3v2H2v2H0zM25 3h4v1h2v2h-2V5h-3V4h-1zM32 4h2V3h4v2h-4v1h-2z"/>
+    <path fill="#e8feff" d="M1 12h4v-1h6v1h4v1h6v1h6v2h-3v1h-4v1H8v-1H5v-1H3v-2H1z"/>
+    <path fill="#174db3" d="M17 10h3v2h2v1h2v2h-4v-1h-2v-1h-1z"/>
+    <path fill="#101733" d="M9 7h3v3H9zM0 10h5V9h1v2H5v1H0z"/>
+    <path fill="#fff" d="M9 7h1v1H9zM5 4h2v1H5z"/>
+    <path fill="#ff9cb1" d="M12 10h3v1h-3zM1 11h3v1H1z"/>
+    <path fill="#61ecdb" d="M12 0h1v-3h-1v-1h-2v-1h3v1h1v2h1v-3h2v-1h2v2h-2v1h-1v3h-1v1h-3zM8-3h1v1H8zM19-2h1v1h-1z"/>
+  </g>
+  <path fill="#6de9e6" d="M708 213h46v4h-46zM771 224h82v4h-82zM947 205h26v4h-26zM913 233h52v4h-52zM596 238h38v4h-38z"/>
+</svg>

@@ -1,37 +1,92 @@
-# HexKit 鲸鲸评分版 v4
+![HexKit Whale v4 · 一只冲出海面接骰子的像素鲸](docs/whale.svg)
 
-这是 [kupakupar/HexKit](https://github.com/kupakupar/HexKit) 的**非官方 Fork 修改版**，由 [shanpi990](https://github.com/shanpi990) 基于 [v2026.11.27.1](https://github.com/kupakupar/HexKit/tree/701ca13eb9ae4d204fb1135f1aa26f35326fb688) 维护。适用于 Windows x64 国服《英雄联盟》海克斯大乱斗。
+# HexKit 鲸鲸评分版
 
-[下载 Windows 版](https://github.com/shanpi990/HexKit-Whale/releases/tag/whale-v4.0.0) · [使用与排查](WHALE.md) · [修改记录与来源](NOTICE.md) · [原版说明](README.upstream.md)
+**这把谁是大鲸英？** 进选人看五楼战绩，摇到英雄看 T 级和出装，上桥碰到三选一、四选一，就看卡片上方的估计胜率。
 
-## 相对原版的修改
+[**下载 Windows x64 版 ↓**](https://github.com/shanpi990/HexKit-Whale/releases/download/whale-v4.0.0/HexKit-Whale-v4.zip)　·　[版本说明](https://github.com/shanpi990/HexKit-Whale/releases/latest)　·　[使用与排查](WHALE.md)　·　[修改与署名](NOTICE.md)
 
-| 场景 | 鲸鲸版的变化 |
+国服《英雄联盟》海克斯大乱斗助手。由 [shanpi990](https://github.com/shanpi990) 基于 [kupakupar/HexKit v2026.11.27.1](https://github.com/kupakupar/HexKit/tree/701ca13eb9ae4d204fb1135f1aa26f35326fb688) **非官方 Fork 修改**，移植了 Sona 修改版的战绩查询和评分逻辑。只需运行一个 EXE，无需另开 Sona。
+
+## 🐳 鲸鲸在选人频道怎么说？
+
+下面用模拟战绩跑了一次 v4 的[发言函数](whale.go)。开场、五个楼层和收尾会合成**一条队伍消息**，换行效果取决于客户端。
+
+```text
+DeepSeek鲸鲸：大肥鱼嚼碎了两个骰子！让我康康谁摇到了无敌英雄～ ( º﹃º )
+1楼: 🍚 白米饭|胜率52.0%|KD3.74|评分10.2
+2楼: 🐳 大鲸英|胜率64.0%|KD5.28|评分13.6
+3楼: 🥬 小白菜|胜率46.0%|KD2.83|评分8.9
+4楼: 🐬 小虎鲸|胜率58.0%|KD4.21|评分11.7
+5楼: 🧂 纯下饭|胜率42.0%|KD2.31|评分7.6
+吃饱喝足，大招就绪！这把要么光速通关，要么下一把继续摇！冲冲冲！(ง •̀_•́)ง
+```
+
+鲸鲸按**综合评分**分配称号，发言仍按**选人楼层**排列。所以这把二楼是大鲸英，四楼是小虎鲸。称号只在本队有战绩的人里排，换一队就可能变。
+
+<details>
+<summary>🐋 如果二楼和四楼都查不到战绩，一楼能当上大鲸英吗？</summary>
+
+能。剩下三人里，一楼的 10.2 分最高。查不到战绩的楼层保留位置，不参与排名。
+
+```text
+DeepSeek鲸鲸：咕噜噜……虽然我只是吃白饭的大肥鱼，但看穿这局大乱斗只需0.1秒！(¬◡¬)
+1楼: 🐳 大鲸英|胜率52.0%|KD3.74|评分10.2
+2楼: 🐋 暂无战绩|胜率--|评分--
+3楼: 🐬 小虎鲸|胜率46.0%|KD2.83|评分8.9
+4楼: 🐋 暂无战绩|胜率--|评分--
+5楼: 🍚 白米饭|胜率42.0%|KD2.31|评分7.6
+本鲸已经把对面的走位算死啦！极地没有回城键，一条路推平他们去干饭！(ง •̀_•́)ง
+```
+
+如果只有一人有数据，鲸鲸就把报告留在本机，队伍频道不会收到消息。
+
+</details>
+
+<details>
+<summary>🎲 每把台词都一样吗？评分怎么算？</summary>
+
+- 「DeepSeek鲸鲸」是文案里的角色名。开场和结尾从 [10 组内置台词](whale.json)中成对随机抽取，连续两次抽取会避开上一组。生成台词无需调用大模型。
+- 每人最多统计近期 50 场同模式战绩，普通大乱斗不计入。优先查询国服当前大区，缺少记录时再查客户端本地接口。各楼有效场次只在本机预览里显示。
+- 沿用旧版的 KD 标签，算法是（总击杀＋总助攻）÷ 总死亡，零死亡按 1 计算。
+- [综合评分](whale_score.go)范围为 3.0 到 16.0，考虑胜负、伤害、经济、承伤、目标贡献、近期表现和样本量等因素。称号仅供娱乐。
+
+</details>
+
+## 🎮 从选人到上桥
+
+1. **开鲸鲸**　解压下载包，从系统托盘退出正在运行的原版或旧版，再运行 `HexKit-Whale-v4.exe`。
+2. **看队友，也看板凳**　进入选人后，点右上角「鲸鲸评分」预览战绩和台词。选人面板沿用原版的英雄 T 级、板凳对比、出装和海克斯推荐。
+3. **选强化符文**　托盘「海克斯标注（三选一 / 四选一）」默认开启。建议使用无边框窗口并安装 Windows 简体中文 OCR。看不到标注时，保持卡片展开，按 **F8** 手动识别并保存排查截图。
+
+> [!TIP]
+> **只想自己看？** 首次使用默认关闭自动发言。想让全队看到，请在匹配前右键托盘，勾选「鲸鲸自动发言（全队可见）」并确认，从下一次选人开始生效。旧版鲸鲸用户会沿用之前的开关。
+>
+> 程序会用你的游戏账号发言。有效战绩少于两人、无法确认选人房间或阵容发生变化时，会跳过这份报告。提交结果不明时不会重发。
+
+## 🔧 这个 Fork 改了什么？
+
+| 模块 | 鲸鲸版的修改 |
 | --- | --- |
-| 选人 | 保留英雄强度、装备与强化符文推荐。新增五个楼层的近期同模式胜率、KD、有效场次和综合评分。 |
-| 查询战绩 | 将 Sona 修改版的评分逻辑移植到 Go。优先查询国服当前大区的战绩服务，缺少记录时再查客户端本地接口。无需另开 Sona。 |
-| 队伍聊天 | 可以先在本机预览。**首次使用默认关闭自动发言**，手动开启并确认后才会尝试发送。有效战绩不足两人时跳过。 |
-| 局内选卡 | 新增四选一布局识别，保留三选一。按卡片位置显示估计胜率，刷新后重新识别，空间不足时保留卡面标注。 |
-| 更新 | 使用独立配置目录，继续接收上游签名推荐库。程序本身需从本仓库的 Releases 手动更新。 |
+| 战绩与聊天 | 把 Sona 修改版的查询和评分逻辑移植到 Go，加入本机预览、五档称号、配对台词和发言前的房间校验。 |
+| 局内选卡 | 在三卡基础上增加四卡布局识别和刷新后的重新估值。四卡已用 2560 × 1440 实战截图离线回放，其他分辨率和实战交互仍待验证。 |
+| 配置与更新 | 独立使用 `%LOCALAPPDATA%\HexKit-Whale`。推荐库继续接收上游签名更新，程序本身从[本仓库发行页](https://github.com/shanpi990/HexKit-Whale/releases)手动更新。 |
 
-## 快速开始
+<details>
+<summary>从源码构建 · Windows x64 / Go 1.25.3+</summary>
 
-1. 下载发行页里的 `HexKit-Whale-v4.zip` 并解压。若原版或旧版仍在运行，先从系统托盘退出。
-2. 运行 `HexKit-Whale-v4.exe`。进入选人界面后，点击「鲸鲸评分」查看本局预览。旧版鲸鲸用户请先检查托盘中沿用的自动发言设置。
-3. 局内建议使用无边框窗口并安装 Windows 简体中文 OCR 组件。若未出现标注，在选卡界面按 F8 可手动识别并保存排查截图。
-
-> [!WARNING]
-> 这是第三方修改版，未经腾讯或 Riot Games 认证。请阅读[上游关于强化符文胜率展示的政策风险提示](README.upstream.md)，并自行评估使用风险。评分仅供娱乐，自动发言会把报告发到队伍选人频道。请尊重其他玩家，分享日志或截图前先移除个人信息。
-
-## 从源码构建
-
-在 Windows x64 安装 Go 1.25.3 或更高版本，在仓库根目录运行以下命令。
+在仓库根目录运行以下命令。想改鲸鲸的台词，可以先编辑 [whale.json](whale.json)，保留 10 组开场和结尾，再重新编译。
 
 ```powershell
 go test ./...
 go build -buildvcs=false -trimpath -ldflags "-H windowsgui -s -w" -o HexKit-Whale-v4.exe .
 ```
 
+</details>
+
+> [!WARNING]
+> 这是第三方修改版，未经腾讯或 Riot Games 认证。请阅读[上游关于强化符文胜率展示的政策风险提示](README.upstream.md)，自行评估使用风险。请尊重其他玩家，分享日志或截图前先移除个人信息。
+
 ## 致谢与许可
 
-感谢 [kupakupar/HexKit](https://github.com/kupakupar/HexKit) 和 [WJZ-P/sona](https://github.com/WJZ-P/sona)。HexKit 原代码采用 [GPL-3.0](LICENSE)，Sona 移植部分采用 [AGPL-3.0](LICENSE-Sona)。文案题材、数据来源及其他署名见 [NOTICE.md](NOTICE.md)。社区组合数据来自 [arammayhem.com](https://arammayhem.com)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。
+感谢 [kupakupar/HexKit](https://github.com/kupakupar/HexKit) 和 [WJZ-P/sona](https://github.com/WJZ-P/sona)。HexKit 原代码采用 [GPL-3.0](LICENSE)，Sona 移植部分采用 [AGPL-3.0](LICENSE-Sona)。社区组合数据来自 [arammayhem.com](https://arammayhem.com)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。文案题材、数据来源及其他署名见 [NOTICE.md](NOTICE.md)。
