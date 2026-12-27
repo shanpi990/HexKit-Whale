@@ -181,6 +181,7 @@ func main() {
 	go styleLoop()
 	go augHotkeyLoop()
 	if !*flagDev {
+		go endKeyPollLoop()
 		go dbUpdateLoop()
 	}
 

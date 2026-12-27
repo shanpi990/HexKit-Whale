@@ -384,17 +384,7 @@ func applyChampSelect(sess *csSession, fromEvent bool, pollSeq int64) {
 			enemy = append(enemy, t.ChampionID)
 		}
 	}
-	var bench []benchChamp
-	for _, bc := range sess.BenchChampions {
-		if bc.ChampionID > 0 {
-			bench = append(bench, benchChamp{ID: bc.ChampionID, Priority: bc.IsPriority})
-		}
-	}
-	if len(bench) == 0 {
-		for _, id := range sess.BenchChampionIDs {
-			bench = append(bench, benchChamp{ID: id})
-		}
-	}
+	bench := sessionBench(sess)
 	reco.Lock()
 	defer reco.Unlock()
 	switch {
@@ -746,4 +736,19 @@ func (w *wsConn) readMsg() ([]byte, error) {
 			}
 		}
 	}
+}
+
+func sessionBench(sess *csSession) []benchChamp {
+	var bench []benchChamp
+	for _, bc := range sess.BenchChampions {
+		if bc.ChampionID > 0 {
+			bench = append(bench, benchChamp{ID: bc.ChampionID, Priority: bc.IsPriority})
+		}
+	}
+	if len(bench) == 0 {
+		for _, id := range sess.BenchChampionIDs {
+			bench = append(bench, benchChamp{ID: id})
+		}
+	}
+	return bench
 }

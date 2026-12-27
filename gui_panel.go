@@ -386,6 +386,13 @@ func drawPanel(s panelSnap, sc float64, msg string, msgErr bool, tip string) (*c
 			cv.text(bx, y+px(34), fmt.Sprintf("国服海克斯胜率 %.1f%%", c.CNWR*100), px(11), false, cGrey1)
 		}
 		y += ps + px(14)
+		if s.phase == "ChampSelect" && (s.mayhem || whaleQueue(s.queue)) {
+			if pool := makePoolReport(c.ID, s.bench, db); pool != nil {
+				button(pad, y, px(138), px(23), fmt.Sprintf("发送全池胜率 (%d)", len(pool.ids)), func() { go sharePool(s.queue, pool) }, "当前英雄和全部板凳英雄，按国服胜率从高到低发送到选人频道")
+				cv.text(pad+px(145), y+px(4), shareKeyName()+" 轮发己方海克斯前三", px(11), false, cGold2)
+				y += px(31)
+			}
+		}
 
 		// 板凳席
 		if s.phase == "ChampSelect" && (s.benchOn || s.rerollOK) {

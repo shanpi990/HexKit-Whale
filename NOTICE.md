@@ -17,3 +17,7 @@
 ## 上游数据
 
 英雄、装备和符文等基础数据来自 Riot Data Dragon 与 CommunityDragon。胜率、档位及出装数据来源包括 aramgg.com、arammeta.com、Blitz 和 OP.GG。社区组合数据来自 [arammayhem.com](https://arammayhem.com)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。完整来源见[原项目说明](README.upstream.md)。
+
+## v4.1 修改记录
+
+本次由 shanpi990 在鲸鲸版 v4 基础上增加选人全池胜率分享、队伍轮换、局内推荐热键、离线按键自测和本机文案回看。修改涉及 gui.go、gui_panel.go、lcu.go、lcufeat.go 和 main.go，局内按键与推荐文案见 whale_end.go 和 whale_share.go 及对应测试。原有署名和许可继续保留。

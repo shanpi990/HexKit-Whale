@@ -36,16 +36,18 @@ import (
 // ---------- 自动化开关状态(持久化) ----------
 
 type lcuAutoFlags struct {
-	WhaleOff     bool `json:"whaleOff"`
-	WhaleChat    bool `json:"whaleChat"`
-	Accept       bool `json:"accept"`       // 自动接受对局
-	Reroll       bool `json:"reroll"`       // 自动摇骰(仅当前英雄 T4/T5 时, 每场最多一次)
-	AutoOpen     bool `json:"autoOpen"`     // 对局结束后自动开箱
-	NoOverlay    bool `json:"noOverlay"`    // 关闭三选一标注(默认开)
-	NoItems      bool `json:"noItems"`      // 关闭局内左侧装备推荐(默认开)
-	NoRelic      bool `json:"noRelic"`      // 关闭小地图血包计时(默认开)
-	NoAutoUpdate bool `json:"noAutoUpdate"` // 关闭推荐数据自动更新(默认开)
-	NoAppUpdate  bool `json:"noAppUpdate"`  // 关闭程序自动更新(默认开)
+	WhaleOff       bool `json:"whaleOff"`
+	WhaleChat      bool `json:"whaleChat"`
+	ShareF10       bool `json:"shareF10,omitempty"`
+	ShareNamesOnly bool `json:"shareNamesOnly,omitempty"`
+	Accept         bool `json:"accept"`       // 自动接受对局
+	Reroll         bool `json:"reroll"`       // 自动摇骰(仅当前英雄 T4/T5 时, 每场最多一次)
+	AutoOpen       bool `json:"autoOpen"`     // 对局结束后自动开箱
+	NoOverlay      bool `json:"noOverlay"`    // 关闭三选一标注(默认开)
+	NoItems        bool `json:"noItems"`      // 关闭局内左侧装备推荐(默认开)
+	NoRelic        bool `json:"noRelic"`      // 关闭小地图血包计时(默认开)
+	NoAutoUpdate   bool `json:"noAutoUpdate"` // 关闭推荐数据自动更新(默认开)
+	NoAppUpdate    bool `json:"noAppUpdate"`  // 关闭程序自动更新(默认开)
 	// 出装风格: "" 自动(按自己最近的对局) / aggr 激进 / bal 均衡 / safe 稳健(style.go)
 	BuildStyle string `json:"buildStyle"`
 	// 对局结束自动回房间并开始下一局(单排、海克斯大乱斗; autorequeue.go)

@@ -1,16 +1,36 @@
 ![HexKit Whale v4 · 一只冲出海面接骰子的像素鲸](docs/whale.svg)
 
-# HexKit 鲸鲸评分版
+# HexKit 鲸鲸评分版 v4.1
 
 **这把谁是大鲸英？** 进选人看五楼战绩，摇到英雄看 T 级和出装，上桥碰到三选一、四选一，就看卡片上方的估计胜率。
 
-[**下载 Windows x64 版 ↓**](https://github.com/shanpi990/HexKit-Whale/releases/download/whale-v4.0.0/HexKit-Whale-v4.zip)　·　[版本说明](https://github.com/shanpi990/HexKit-Whale/releases/latest)　·　[使用与排查](WHALE.md)　·　[修改与署名](NOTICE.md)
+[**下载 Windows x64 版 ↓**](https://github.com/shanpi990/HexKit-Whale/releases/download/v4.1/HexKit-Whale-v4.1.zip)　·　[版本说明](https://github.com/shanpi990/HexKit-Whale/releases/latest)　·　[使用与排查](WHALE.md)　·　[修改与署名](NOTICE.md)
 
 国服《英雄联盟》海克斯大乱斗助手。由 [shanpi990](https://github.com/shanpi990) 基于 [kupakupar/HexKit v2026.11.27.1](https://github.com/kupakupar/HexKit/tree/701ca13eb9ae4d204fb1135f1aa26f35326fb688) **非官方 Fork 修改**，移植了 Sona 修改版的战绩查询和评分逻辑。只需运行一个 EXE，无需另开 Sona。
 
+## 🐋 v4.1 · 一人一轮，按键分享
+
+**选人阶段**　点「发送全池胜率」，把自己与板凳上的英雄合并去重，按国服胜率降序发到选人频道。按钮括号里是英雄数。这个功能独立于鲸鲸评分自动发言。
+
+**进入对局**　确认队伍频道已选中、聊天框已关闭且没有草稿，再按一次 <kbd>End</kbd>。第一轮发自己，看到顶部「下次」再按，依次轮到四位队友。每人推荐棱镜、黄金、白银各前三，保留海克斯全称和胜率。以下为示例，实际排序随推荐库更新。
+
+~~~text
+亚索-棱镜-弹跳蜜蜂72%-秘术冲拳66%
+棱镜-男爵之手63%
+黄金-鼓声暴起 低音轰鸣67%
+黄金-将他们放倒倒倒63%-拯救61%
+白银-魔法转物理63%-逃跑计划62%
+白银-会心防御62%
+~~~
+
+> [!IMPORTANT]
+> 按一次会模拟多次回车和文字输入，测试数据中每位英雄发 4～7 条。发送期间请勿打字或切换窗口。客户端可能过滤消息，输入完成不代表成功送达。请按需分享，避免刷屏。
+
+右键托盘可在本机测试按键、切换 <kbd>F10</kbd>、只发名称或回看最近五位英雄的推荐。[查看操作说明](WHALE.md)
+
 ## 🐳 鲸鲸在选人频道怎么说？
 
-下面用模拟战绩跑了一次 v4 的[发言函数](whale.go)。开场、五个楼层和收尾会合成**一条队伍消息**，换行效果取决于客户端。
+下面用模拟战绩跑了一次 v4.1 的[发言函数](whale.go)。开场、五个楼层和收尾会合成**一条队伍消息**，换行效果取决于客户端。
 
 ```text
 DeepSeek鲸鲸：大肥鱼嚼碎了两个骰子！让我康康谁摇到了无敌英雄～ ( º﹃º )
@@ -55,7 +75,7 @@ DeepSeek鲸鲸：咕噜噜……虽然我只是吃白饭的大肥鱼，但看穿
 
 ## 🎮 从选人到上桥
 
-1. **开鲸鲸**　解压下载包，从系统托盘退出正在运行的原版或旧版，再运行 `HexKit-Whale-v4.exe`。
+1. **开鲸鲸**　解压下载包，从系统托盘退出正在运行的原版或旧版，再运行 `HexKit-Whale-v4.1.exe`。
 2. **看队友，也看板凳**　进入选人后，点右上角「鲸鲸评分」预览战绩和台词。选人面板沿用原版的英雄 T 级、板凳对比、出装和海克斯推荐。
 3. **选强化符文**　托盘「海克斯标注（三选一 / 四选一）」默认开启。建议使用无边框窗口并安装 Windows 简体中文 OCR。看不到标注时，保持卡片展开，按 **F8** 手动识别并保存排查截图。
 
@@ -79,7 +99,7 @@ DeepSeek鲸鲸：咕噜噜……虽然我只是吃白饭的大肥鱼，但看穿
 
 ```powershell
 go test ./...
-go build -buildvcs=false -trimpath -ldflags "-H windowsgui -s -w" -o HexKit-Whale-v4.exe .
+go build -buildvcs=false -trimpath -ldflags "-H windowsgui -s -w" -o HexKit-Whale-v4.1.exe .
 ```
 
 </details>

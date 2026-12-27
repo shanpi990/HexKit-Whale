@@ -31,6 +31,7 @@ var gui struct {
 	itemsWin    uintptr
 	augWin      uintptr
 	relicWin    uintptr // 小地图血包倒计时
+	shareWin    uintptr
 	icon        uintptr
 	taskbarMsg  uint32
 	handlers    map[uintptr]func(msg uint32, wp, lp uintptr) (uintptr, bool)
@@ -72,6 +73,7 @@ func guiMain() {
 	guiRegisterClass("HexKitTray", arrow)
 	guiRegisterClass("HexKitPanel", arrow)
 	guiRegisterClass("HexKitOverlay", arrow)
+	guiRegisterClass("HexKitKeyTest", arrow)
 	r, _, _ := procRegisterWindowMsg.Call(uintptr(unsafe.Pointer(utf16p("TaskbarCreated"))))
 	gui.taskbarMsg = uint32(r)
 
@@ -89,6 +91,10 @@ func guiMain() {
 	gui.itemsWin = guiCreate("HexKitOverlay", "HexKit Items", ovEx, wsPopup)
 	gui.augWin = guiCreate("HexKitOverlay", "HexKit Augments", ovEx, wsPopup)
 	gui.relicWin = guiCreate("HexKitOverlay", "HexKit Relics", ovEx, wsPopup)
+	gui.shareWin = guiCreate("HexKitOverlay", "HexKit End", ovEx, wsPopup)
+	if gui.shareWin != 0 {
+		excludeFromCapture(gui.shareWin)
+	}
 	if !*flagDev { // 截图识别时看不到自己的覆盖层(开发模式保留, 方便截图检查界面)
 		excludeFromCapture(gui.itemsWin)
 		excludeFromCapture(gui.augWin)
@@ -107,6 +113,7 @@ func guiMain() {
 		return
 	}
 	go borderlessLoop()
+	defer releaseEndKey()
 	logf("gui: 原生界面已启动(托盘图标右键可设置)")
 	trayBalloon("海克斯助手已启动", "进入海克斯大乱斗选人后自动显示推荐面板；托盘图标右键可设置。")
 
@@ -130,6 +137,9 @@ func guiQuit() {
 // guiTick 每 250ms: 局内覆盖层; 每 500ms: 面板; 每 2s: 强制无边框
 func guiTick() {
 	gui.ticks++
+	if !*flagDev {
+		endKeyTick()
+	}
 	if gui.ticks == 8 {
 		appSignalHealthy() // 程序更新后: 界面已经正常跑了 2 秒, 向等着的旧版报到
 	}
@@ -157,7 +167,7 @@ func trayAdd() {
 	d.UFlags = 1 | 2 | 4 // MESSAGE|ICON|TIP
 	d.UCallbackMessage = wmTray
 	d.HIcon = gui.icon
-	copyUTF16(d.SzTip[:], "HexKit · 鲸鲸评分版 v4")
+	copyUTF16(d.SzTip[:], "HexKit · 鲸鲸评分版 v4.1")
 	procShellNotifyIconW.Call(0 /*NIM_ADD*/, uintptr(unsafe.Pointer(&d)))
 }
 
@@ -196,6 +206,10 @@ const (
 	cmdWhale
 	cmdWhaleOff
 	cmdWhaleChat
+	cmdShareKey
+	cmdShareTest
+	cmdReviewShare
+	cmdNamesOnly
 	cmdRelic
 	cmdStyleAuto
 	cmdStyleAggr
@@ -207,6 +221,16 @@ const (
 
 func trayProc(msg uint32, wp, lp uintptr) (uintptr, bool) {
 	switch {
+	case msg == wmHotkey && wp == endHotID:
+		if endUI.bound && !*flagDev && lp>>16 == endUI.key {
+			endSignal(endUI.hwnd, "系统热键")
+		}
+		return 0, true
+	case msg == wmSharePressed:
+		if wp == endUI.hwnd && lp == endUI.key && !*flagDev {
+			endSignal(wp, "按键检测")
+		}
+		return 0, true
 	case msg == wmTimer:
 		guiTick()
 		return 0, true
@@ -275,7 +299,12 @@ func trayMenu() {
 	add(0, dbUpdateStatusLine(), false)
 	add(cmdDBNow, "立即更新推荐数据", false)
 	add(cmdDBAuto, "自动更新推荐数据(每天, 空闲时)", !f.NoAutoUpdate)
-	add(0, "鲸鲸版 v4 · 仅自动更新推荐库", false)
+	add(0, "鲸鲸版 v4.1 · "+shareKeyName()+" 轮发己方英雄彩、金、银前三", false)
+	add(cmdReviewShare, "回看最近五位的推荐文案（仅本机）", false)
+	add(cmdNamesOnly, "局内只发名称，按胜率排序", f.ShareNamesOnly)
+	add(cmdShareTest, "测试 "+shareKeyName()+" 键（仅本机，不发言）", false)
+	add(cmdShareKey, "改用 F10 发送（取消勾选恢复 End）", f.ShareF10)
+	add(0, endStatusText(), false)
 	sep()
 	add(cmdOpenDir, "打开日志 / 截图目录", false)
 	add(cmdQuit, "退出", false)
@@ -292,6 +321,18 @@ func trayMenu() {
 		lcuAutoSave()
 	}
 	switch int(cmd) {
+	case cmdReviewShare:
+		go reviewShares()
+	case cmdNamesOnly:
+		setFlag(func(f *lcuAutoFlags) { f.ShareNamesOnly = !f.ShareNamesOnly })
+	case cmdShareTest:
+		openEndTest()
+	case cmdShareKey:
+		closeEndTest()
+		releaseEndKey()
+		setFlag(func(f *lcuAutoFlags) { f.ShareF10 = !f.ShareF10 })
+		panel.sig = ""
+		endNote("已切换为 " + shareKeyName())
 	case cmdPanel:
 		panelShowManual(!panelVisible())
 	case cmdItems:
